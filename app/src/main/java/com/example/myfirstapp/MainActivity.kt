@@ -3,8 +3,6 @@ package com.example.myfirstapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,20 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-import com.example.myfirstapp.ui.theme.MyFirstAppTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContent {
-            MyFirstAppTheme {
-                LoginScreen()
-            }
+            LoginScreen()
         }
     }
 }
@@ -38,13 +32,17 @@ fun LoginScreen() {
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF6A11CB), Color(0xFF2575FC))
+                    listOf(Color(0xFF6A11CB), Color(0xFF2575FC))
                 )
             )
     ) {
@@ -57,28 +55,15 @@ fun LoginScreen() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Text(
-                text = "Welcome Back 👋",
-                fontSize = 28.sp,
-                color = Color.White
-            )
+            Text("Welcome Back 👋", fontSize = 26.sp, color = Color.White)
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Login to continue",
-                color = Color.White.copy(alpha = 0.8f)
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(30.dp))
 
             Card(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp)
-                ) {
+                Column(modifier = Modifier.padding(20.dp)) {
 
                     TextField(
                         value = email,
@@ -93,38 +78,55 @@ fun LoginScreen() {
                         value = password,
                         onValueChange = { password = it },
                         label = { Text("Password") },
-                        modifier = Modifier.fillMaxWidth(),
-                        visualTransformation = PasswordVisualTransformation()
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
-                        onClick = { },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
+                        onClick = {
+                            scope.launch {
+                                isLoading = true
+                                message = ""
+
+                                delay(1500) // simulate API call
+
+                                if (email.isEmpty() || password.isEmpty()) {
+                                    message = "Please fill all fields"
+                                } else if (!email.contains("@")) {
+                                    message = "Invalid email"
+                                } else if (password.length < 6) {
+                                    message = "Password must be at least 6 characters"
+                                } else if (email == "arpita@gmail.com" && password == "123456") {
+                                    message = "Login Successful ✅"
+                                } else {
+                                    message = "Login Failed ❌"
+                                }
+
+                                isLoading = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Login", fontSize = 16.sp)
+                        Text("Login")
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Text(
-                        text = "Don't have an account? Sign Up",
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator()
+                    }
+
+                    if (message.isNotEmpty()) {
+                        Text(
+                            text = message,
+                            color = if (message.contains("Successful")) Color.Green else Color.Red
+                        )
+                    }
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun LoginPreview() {
-    MyFirstAppTheme {
-        LoginScreen()
     }
 }
